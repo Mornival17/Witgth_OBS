@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Шахматные цели стрима</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            color: #fff;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .widget {
+            background: linear-gradient(135deg, #1e1e2e 0%, #252536 100%);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            border: 1px solid #36364e;
+            width: 100%;
+            max-width: 600px;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #7aa2f7;
+            font-size: 32px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #7aa2f7;
+            font-size: 24px;
+        }
+        
+        .goals-container {
+            padding: 15px;
+        }
+        
+        .goal {
+            margin-bottom: 15px;
+        }
+        
+        .goal-title {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        
+        .goal-name {
+            font-size: 16px;
+            color: #c0caf5;
+        }
+        
+        .goal-value {
+            font-size: 16px;
+            color: #f1c40f;
+            font-weight: bold;
+        }
+        
+        .progress-container {
+            height: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            font-size: 12px;
+            transition: width 0.5s ease;
+            color: #1a1a2e;
+            font-weight: bold;
+        }
+        
+        .completed .progress-bar {
+            background: linear-gradient(90deg, #2ecc71, #27ae60);
+        }
+        
+        .goal-target {
+            text-align: right;
+            font-size: 12px;
+            margin-top: 5px;
+            color: #a9b1d6;
+        }
+        
+        .status {
+            text-align: center;
+            margin-top: 15px;
+            color: #a9b1d6;
+            font-size: 14px;
+            width: 100%;
+        }
+        
+        .loading {
+            opacity: 0.7;
+        }
+        
+        .profile-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+        
+        .profile-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: #3498db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .profile-info {
+            text-align: left;
+        }
+        
+        .profile-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #c0caf5;
+        }
+        
+        .profile-rating {
+            font-size: 16px;
+            color: #f1c40f;
+        }
+        
+        .controls {
+            margin-top: 15px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            background: linear-gradient(135deg, #7aa2f7 0%, #6272a4 100%);
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        button:hover {
+            background: linear-gradient(135deg, #7aa2f7 0%, #5a6a9c 100%);
+        }
+        
+        @media (max-width: 768px) {
+            .widget {
+                width: 100%;
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Шахматные цели стрима</h1>
+    
+    <div class="widget">
+        <div class="profile-header">
+            <div class="profile-avatar" id="user-avatar">M</div>
+            <div class="profile-info">
+                <div class="profile-name" id="user-name">Mornival</div>
+                <div class="profile-rating" id="user-rating">Загрузка рейтинга...</div>
+            </div>
+        </div>
+        
+        <h2>Цели стрима</h2>
+        <div class="goals-container">
+            <div class="goal">
+                <div class="goal-title">
+                    <span class="goal-name">Достичь рейтинга</span>
+                    <span class="goal-value" id="rating-value">0/2300</span>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-bar" id="rating-progress" style="width: 0%;">0</div>
+                </div>
+                <div class="goal-target">Цель: 2300</div>
+            </div>
+            
+            <div class="goal">
+                <div class="goal-title">
+                    <span class="goal-name">Победить в партиях</span>
+                    <span class="goal-value" id="wins-value">0/10</span>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-bar" id="wins-progress" style="width: 0%;">0</div>
+                </div>
+                <div class="goal-target">Цель: 10 побед</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="reset-wins">Сбросить победы</button>
+            <button id="update-now">Обновить сейчас</button>
+        </div>
+    </div>
+    
+    <p class="status" id="status-text">Загрузка данных с Lichess...</p>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Элементы профиля
+            const userAvatar = document.getElementById('user-avatar');
+            const userName = document.getElementById('user-name');
+            const userRating = document.getElementById('user-rating');
+            
+            // Элементы целей
+            const ratingValue = document.getElementById('rating-value');
+            const ratingProgress = document.getElementById('rating-progress');
+            const winsValue = document.getElementById('wins-value');
+            const winsProgress = document.getElementById('wins-progress');
+            const statusText = document.getElementById('status-text');
+            
+            // Кнопки
+            const resetWinsBtn = document.getElementById('reset-wins');
+            const updateNowBtn = document.getElementById('update-now');
+            
+            // Фиксированные цели
+            const TARGET_RATING = 2300;
+            const TARGET_WINS = 10;
+            
+            // Текущие значения
+            let currentRating = 0;
+            let initialRating = 0;
+            let streamWins = 0;
+            let initialWins = 0;
+            let initialWinsSet = false;
+            
+            // Функция для выполнения запросов к Lichess API
+            async function lichessApi(endpoint, options = {}) {
+                const baseUrl = 'https://lichess.org/api';
+                try {
+                    const response = await fetch(`${baseUrl}${endpoint}`, {
+                        headers: {
+                            'Accept': 'application/json',
+                            ...options.headers
+                        },
+                        ...options
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    
+                    return await response.json();
+                } catch (error) {
+                    console.error('Lichess API error:', error);
+                    statusText.textContent = `Ошибка API: ${error.message}`;
+                    throw error;
+                }
+            }
+            
+            // Загрузка данных профиля
+            async function loadProfileData() {
+                const username = 'Mornival'; // Фиксированный username
+                
+                try {
+                    statusText.textContent = "Загрузка профиля...";
+                    
+                    // Получаем данные профиля
+                    const userData = await lichessApi(`/user/${username}`);
+                    
+                    // Обновляем аватар
+                    if (userData.profile && userData.profile.avatar) {
+                        userAvatar.innerHTML = `<img src="${userData.profile.avatar}" alt="${username}">`;
+                    } else {
+                        userAvatar.textContent = username.charAt(0).toUpperCase();
+                    }
+                    
+                    // Обновляем имя
+                    const displayName = userData.profile && userData.profile.firstName 
+                        ? userData.profile.firstName 
+                        : username;
+                    userName.textContent = displayName;
+                    
+                    // Обновляем рейтинг
+                    currentRating = userData.perfs.bullet.rating;
+                    userRating.textContent = `Рейтинг блиц: ${currentRating}`;
+                    
+                    // Устанавливаем начальный рейтинг при первом запуске
+                    if (initialRating === 0) {
+                        initialRating = currentRating;
+                    }
+                    
+                    // Получаем общее количество побед
+                    const userStats = await lichessApi(`/user/${username}/perf/bullet`);
+                    const totalWins = userStats.stat.count.win || 0;
+                    
+                    // Устанавливаем начальное количество побед при первом запуске
+                    if (!initialWinsSet) {
+                        initialWins = totalWins;
+                        initialWinsSet = true;
+                        
+                        // Сохраняем в localStorage
+                        localStorage.setItem('initialWins', initialWins.toString());
+                        localStorage.setItem('streamWins', '0');
+                    } else {
+                        // Восстанавливаем из localStorage при перезагрузке
+                        const savedInitialWins = localStorage.getItem('initialWins');
+                        const savedStreamWins = localStorage.getItem('streamWins');
+                        
+                        if (savedInitialWins && savedStreamWins) {
+                            initialWins = parseInt(savedInitialWins);
+                            streamWins = parseInt(savedStreamWins);
+                        }
+                    }
+                    
+                    // Рассчитываем победы во время стрима
+                    const currentTotalWins = totalWins;
+                    const newWinsDuringStream = Math.max(0, currentTotalWins - initialWins);
+                    
+                    // Если обнаружены новые победы, обновляем счетчик
+                    if (newWinsDuringStream > streamWins) {
+                        streamWins = newWinsDuringStream;
+                        localStorage.setItem('streamWins', streamWins.toString());
+                    }
+                    
+                    // Обновляем цели
+                    updateGoals();
+                    
+                    statusText.textContent = `Данные обновлены: ${new Date().toLocaleTimeString()}`;
+                    
+                } catch (error) {
+                    console.error('Error loading profile:', error);
+                    statusText.textContent = "Ошибка загрузки данных. Повторная попытка через 30 секунд...";
+                    setTimeout(loadProfileData, 30000);
+                }
+            }
+            
+            // Функция обновления целей
+            function updateGoals() {
+                // Обновление рейтинга (текущий рейтинг - начальный рейтинг)
+                const ratingProgressValue = currentRating - initialRating;
+                const ratingToTarget = TARGET_RATING - initialRating;
+                
+                ratingValue.textContent = `${currentRating}/${TARGET_RATING}`;
+                const ratingPercent = Math.min(100, (ratingProgressValue / ratingToTarget) * 100);
+                ratingProgress.style.width = `${Math.max(0, ratingPercent)}%`;
+                ratingProgress.textContent = currentRating;
+                
+                // Обновление побед
+                winsValue.textContent = `${streamWins}/${TARGET_WINS}`;
+                const winsPercent = Math.min(100, (streamWins / TARGET_WINS) * 100);
+                winsProgress.style.width = `${winsPercent}%`;
+                winsProgress.textContent = streamWins;
+                
+                // Проверка достижения целей
+                ratingProgress.parentElement.parentElement.classList.toggle('completed', currentRating >= TARGET_RATING);
+                winsProgress.parentElement.parentElement.classList.toggle('completed', streamWins >= TARGET_WINS);
+            }
+            
+            // Сброс счетчика побед
+            resetWinsBtn.addEventListener('click', function() {
+                // Получаем текущее общее количество побед
+                lichessApi('/user/Mornival/perf/bullet')
+                    .then(userStats => {
+                        const totalWins = userStats.stat.count.win || 0;
+                        initialWins = totalWins;
+                        streamWins = 0;
+                        
+                        // Сохраняем в localStorage
+                        localStorage.setItem('initialWins', initialWins.toString());
+                        localStorage.setItem('streamWins', '0');
+                        
+                        updateGoals();
+                        statusText.textContent = "Счетчик побед сброшен!";
+                    })
+                    .catch(error => {
+                        statusText.textContent = "Ошибка при сбросе счетчика";
+                    });
+            });
+            
+            // Принудительное обновление
+            updateNowBtn.addEventListener('click', function() {
+                loadProfileData();
+            });
+            
+            // Запускаем загрузку данных
+            loadProfileData();
+            
+            // Обновляем данные каждые 60 секунд (вместо 5)
+            setInterval(loadProfileData, 6000);
+        });
+    </script>
+</body>
+</html>

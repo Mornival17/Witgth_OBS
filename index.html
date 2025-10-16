@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strong Blur Button | OBS Widget</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0);
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Arial', sans-serif;
+        }
+
+        .blur-button {
+            padding: 25px 50px;
+            font-size: 1.8em;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.4);
+            position: relative;
+            overflow: hidden;
+            z-index: 1000;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .blur-button:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 15px 50px rgba(102, 126, 234, 0.5);
+        }
+
+        .blur-button:active {
+            transform: translateY(2px);
+        }
+
+        .blur-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, 
+                transparent, 
+                rgba(255, 255, 255, 0.3), 
+                transparent);
+            transition: left 0.7s ease;
+        }
+
+        .blur-button:hover::before {
+            left: 100%;
+        }
+
+        .blur-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            backdrop-filter: blur(30px) brightness(0.7);
+            -webkit-backdrop-filter: blur(30px) brightness(0.7);
+            background: rgba(0, 0, 0, 0.6);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 900;
+        }
+
+        .blur-overlay.active {
+            opacity: 1;
+            backdrop-filter: blur(35px) brightness(0.6);
+            -webkit-backdrop-filter: blur(35px) brightness(0.6);
+            background: rgba(0, 0, 0, 0.7);
+        }
+
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.8);
+            transform: scale(0);
+            animation: ripple 0.8s linear;
+            pointer-events: none;
+        }
+
+        @keyframes ripple {
+            to {
+                transform: scale(4.5);
+                opacity: 0;
+            }
+        }
+
+        .status-indicator {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: #ff4757;
+            transition: all 0.4s ease;
+            box-shadow: 0 0 15px #ff4757;
+            z-index: 1001;
+        }
+
+        .status-indicator.active {
+            background: #2ed573;
+            box-shadow: 0 0 20px #2ed573;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .blur-intensity {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            color: white;
+            font-size: 1.2em;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            z-index: 1001;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <button class="blur-button" id="blurButton" onclick="toggleBlur()">
+        💥 STRONG BLUR
+    </button>
+
+    <div class="blur-overlay" id="blurOverlay"></div>
+    <div class="status-indicator" id="statusIndicator"></div>
+    <div class="blur-intensity" id="blurIntensity">BLUR: 30px</div>
+
+    <script>
+        let isBlurActive = false;
+        const button = document.getElementById('blurButton');
+        const overlay = document.getElementById('blurOverlay');
+        const indicator = document.getElementById('statusIndicator');
+        const intensityText = document.getElementById('blurIntensity');
+
+        // Создание ripple-эффекта
+        function createRipple(event) {
+            const button = event.currentTarget;
+            const circle = document.createElement('span');
+            const diameter = Math.max(button.clientWidth, button.clientHeight);
+            const radius = diameter / 2;
+
+            circle.style.width = circle.style.height = `${diameter}px`;
+            circle.style.left = `${event.clientX - button.offsetLeft - radius}px`;
+            circle.style.top = `${event.clientY - button.offsetTop - radius}px`;
+            circle.classList.add('ripple');
+
+            const ripple = button.getElementsByClassName('ripple')[0];
+            if (ripple) {
+                ripple.remove();
+            }
+
+            button.appendChild(circle);
+        }
+
+        // Добавляем ripple-эффект на кнопку
+        button.addEventListener('click', createRipple);
+
+        // Функция переключения блюра
+        function toggleBlur() {
+            if (isBlurActive) {
+                disableBlur();
+            } else {
+                enableBlur();
+            }
+        }
+
+        // Включение сильного блюра
+        function enableBlur() {
+            isBlurActive = true;
+            overlay.classList.add('active');
+            indicator.classList.add('active');
+            button.textContent = '🚫 REMOVE BLUR';
+            button.style.background = 'linear-gradient(135deg, #ff6b6b 0%, #c44569 100%)';
+            intensityText.textContent = 'BLUR: 35px';
+            console.log('Strong blur enabled');
+        }
+
+        // Выключение блюра
+        function disableBlur() {
+            isBlurActive = false;
+            overlay.classList.remove('active');
+            indicator.classList.remove('active');
+            button.textContent = '💥 STRONG BLUR';
+            button.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+            intensityText.textContent = 'BLUR: 30px';
+            console.log('Blur disabled');
+        }
+
+        // Глобальные функции для управления извне
+        window.toggleBlur = toggleBlur;
+        window.enableBlur = enableBlur;
+        window.disableBlur = disableBlur;
+
+        // Горячая клавиша для тестирования
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                toggleBlur();
+            }
+        });
+
+        // Показываем интенсивность блюра при наведении
+        intensityText.addEventListener('mouseenter', () => {
+            intensityText.style.opacity = '1';
+        });
+
+        intensityText.addEventListener('mouseleave', () => {
+            intensityText.style.opacity = '0.9';
+        });
+
+        console.log('Strong Blur Button Widget Loaded');
+        console.log('Click the button or press Space to toggle strong blur');
+    </script>
+</body>
+</html>

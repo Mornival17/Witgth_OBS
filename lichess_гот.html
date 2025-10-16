@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Lichess Last 10 Games</title>
+    <style>
+        body {
+            background: transparent;
+            color: white;
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 10px;
+        }
+        .widget {
+            width: 350px;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.6);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 5px rgba(0, 255, 255, 0.8);
+        }
+        .username-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        input {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            background: #769656;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            background: #668546;
+        }
+        .game-result {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            padding: 10px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            transition: transform 0.2s;
+        }
+        .game-result:hover {
+            transform: translateX(5px);
+        }
+        .win {
+            border-left: 4px solid #00ff00;
+        }
+        .loss {
+            border-left: 4px solid #ff0000;
+        }
+        .draw {
+            border-left: 4px solid #ffff00;
+        }
+        .opponent {
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .game-info {
+            font-size: 12px;
+            color: #ccc;
+            margin-top: 3px;
+        }
+        .result-badge {
+            font-size: 12px;
+            font-weight: bold;
+            padding: 3px 8px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+        .win .result-badge {
+            background: rgba(0, 255, 0, 0.2);
+            color: #00ff00;
+        }
+        .loss .result-badge {
+            background: rgba(255, 0, 0, 0.2);
+            color: #ff0000;
+        }
+        .draw .result-badge {
+            background: rgba(255, 255, 0, 0.2);
+            color: #ffff00;
+        }
+        .loading {
+            text-align: center;
+            color: #ccc;
+            font-style: italic;
+        }
+        .error {
+            text-align: center;
+            color: #ff4444;
+            font-style: italic;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 12px;
+        }
+        .stat-item {
+            text-align: center;
+        }
+        .stat-value {
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .win-rate {
+            color: #00ff00;
+        }
+        .rating-change {
+            font-size: 11px;
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 8px;
+        }
+        .rating-change.positive {
+            background: rgba(0, 255, 0, 0.3);
+            color: #00ff00;
+        }
+        .rating-change.negative {
+            background: rgba(255, 0, 0, 0.3);
+            color: #ff0000;
+        }
+        .rating-change.neutral {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ccc;
+        }
+    </style>
+</head>
+<body>
+    <div class="widget">
+        <div class="header">♟️ Lichess Last 10 Games</div>
+        
+        <div class="username-input">
+            <input type="text" id="username" placeholder="Введите Lichess username" value="drnykterstein">
+            <button onclick="loadGames()">Загрузить</button>
+        </div>
+
+        <div id="results-container">
+            <div class="loading">Введите username и нажмите "Загрузить"</div>
+        </div>
+
+        <div class="stats" id="stats-container" style="display: none;">
+            <div class="stat-item">
+                <div>Победы</div>
+                <div class="stat-value" id="wins-count">0</div>
+            </div>
+            <div class="stat-item">
+                <div>Поражения</div>
+                <div class="stat-value" id="losses-count">0</div>
+            </div>
+            <div class="stat-item">
+                <div>Ничьи</div>
+                <div class="stat-value" id="draws-count">0</div>
+            </div>
+            <div class="stat-item">
+                <div>Win Rate</div>
+                <div class="stat-value win-rate" id="win-rate">0%</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const LICHESS_API_URL = 'https://lichess.org/api';
+        let currentUsername = '';
+
+        async function loadGames() {
+            const username = document.getElementById('username').value.trim();
+            if (!username) return;
+
+            currentUsername = username;
+            const container = document.getElementById('results-container');
+            container.innerHTML = '<div class="loading">Загрузка данных...</div>';
+
+            try {
+                const response = await fetch(`${LICHESS_API_URL}/games/user/${username}?max=10&perfType=bullet,blitz,rapid,classical`, {
+                    headers: {
+                        'Accept': 'application/x-ndjson'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Ошибка: ${response.status} ${response.statusText}`);
+                }
+
+                const text = await response.text();
+                const games = parseNdjson(text);
+                
+                if (games.length === 0) {
+                    container.innerHTML = '<div class="loading">Нет данных о партиях</div>';
+                    return;
+                }
+
+                renderGames(games, username);
+                updateStats(games);
+                
+            } catch (error) {
+                container.innerHTML = `<div class="error">Ошибка: ${error.message}</div>`;
+                console.error('Error loading games:', error);
+            }
+        }
+
+        function parseNdjson(text) {
+            return text
+                .split('\n')
+                .filter(line => line.trim())
+                .map(line => {
+                    try {
+                        return JSON.parse(line);
+                    } catch (e) {
+                        console.warn('Failed to parse line:', line);
+                        return null;
+                    }
+                })
+                .filter(game => game !== null);
+        }
+
+        function getRatingChange(game, username, userColor) {
+            if (!game.players || !game.players[userColor] || game.players[userColor].ratingDiff === undefined) {
+                return null;
+            }
+            
+            const ratingDiff = game.players[userColor].ratingDiff;
+            return ratingDiff;
+        }
+
+        function formatRatingChange(ratingDiff) {
+            if (ratingDiff === null || ratingDiff === undefined) return '';
+            
+            if (ratingDiff > 0) {
+                return `+${ratingDiff}`;
+            } else if (ratingDiff < 0) {
+                return `${ratingDiff}`;
+            } else {
+                return '±0';
+            }
+        }
+
+        function getRatingChangeClass(ratingDiff) {
+            if (ratingDiff === null || ratingDiff === undefined) return 'neutral';
+            
+            if (ratingDiff > 0) {
+                return 'positive';
+            } else if (ratingDiff < 0) {
+                return 'negative';
+            } else {
+                return 'neutral';
+            }
+        }
+
+        function renderGames(games, username) {
+            const container = document.getElementById('results-container');
+            
+            let html = '';
+            games.forEach(game => {
+                const userColor = game.players.white.user?.name === username ? 'white' : 'black';
+                const opponent = userColor === 'white' ? 
+                    (game.players.black.user?.name || 'Anonymous') : 
+                    (game.players.white.user?.name || 'Anonymous');
+                
+                const opponentRating = userColor === 'white' ? 
+                    game.players.black.rating : 
+                    game.players.white.rating;
+                
+                const result = getGameResult(game, username);
+                const resultClass = getResultClass(result);
+                const resultText = getResultText(result);
+
+                const ratingDiff = getRatingChange(game, username, userColor);
+                const ratingChangeFormatted = formatRatingChange(ratingDiff);
+                const ratingChangeClass = getRatingChangeClass(ratingDiff);
+
+                const date = new Date(game.createdAt).toLocaleDateString('ru-RU');
+                const timeControl = getTimeControl(game);
+                const termination = getTermination(game.status);
+
+                html += `
+                    <div class="game-result ${resultClass}">
+                        <div>
+                            <div class="opponent">${opponent} (${opponentRating})</div>
+                            <div class="game-info">${date} • ${timeControl} • ${termination}</div>
+                        </div>
+                        <div class="result-badge">
+                            ${resultText}
+                            ${ratingChangeFormatted ? `
+                                <span class="rating-change ${ratingChangeClass}">
+                                    ${ratingChangeFormatted}
+                                </span>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            document.getElementById('stats-container').style.display = 'flex';
+        }
+
+        function getGameResult(game, username) {
+            if (!game.winner) return 'draw';
+            
+            if (game.winner === 'white') {
+                return game.players.white.user?.name === username ? 'win' : 'loss';
+            } else if (game.winner === 'black') {
+                return game.players.black.user?.name === username ? 'win' : 'loss';
+            }
+            return 'draw';
+        }
+
+        function getResultClass(result) {
+            return result;
+        }
+
+        function getResultText(result) {
+            switch (result) {
+                case 'win': return 'WIN';
+                case 'loss': return 'LOSS';
+                case 'draw': return 'DRAW';
+                default: return result.toUpperCase();
+            }
+        }
+
+        function getTimeControl(game) {
+            if (game.speed) return game.speed;
+            if (game.perf) return game.perf;
+            return 'standard';
+        }
+
+        function getTermination(status) {
+            const terminations = {
+                'outoftime': 'Время',
+                'mate': 'Мат',
+                'resign': 'Сдача',
+                'draw': 'Ничья',
+                'stalemate': 'Пат',
+                'cheat': 'Чит'
+            };
+            return terminations[status] || status;
+        }
+
+        function updateStats(games) {
+            let wins = 0, losses = 0, draws = 0;
+
+            games.forEach(game => {
+                const result = getGameResult(game, currentUsername);
+                if (result === 'win') wins++;
+                if (result === 'loss') losses++;
+                if (result === 'draw') draws++;
+            });
+
+            const total = wins + losses + draws;
+            const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
+
+            document.getElementById('wins-count').textContent = wins;
+            document.getElementById('losses-count').textContent = losses;
+            document.getElementById('draws-count').textContent = draws;
+            document.getElementById('win-rate').textContent = `${winRate}%`;
+        }
+
+        // Автообновление каждые 2 минуты
+        function startAutoUpdate() {
+            setInterval(() => {
+                if (currentUsername) {
+                    console.log('Auto-updating games...');
+                    loadGames();
+                }
+            }, 120000);
+        }
+
+        // Enter для загрузки
+        document.getElementById('username').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                loadGames();
+            }
+        });
+
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', () => {
+            startAutoUpdate();
+            // Автозагрузка при открытии, если username уже введен
+            const username = document.getElementById('username').value;
+            if (username) {
+                setTimeout(loadGames, 1000);
+            }
+        });
+    </script>
+</body>
+</html>

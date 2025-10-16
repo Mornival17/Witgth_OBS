@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Шансы на победу</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            color: #fff;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+        }
+        
+        .container {
+            background: #252536;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #7aa2f7;
+            margin-bottom: 20px;
+        }
+        
+        .players-container {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+        }
+        
+        .player {
+            text-align: center;
+            width: 45%;
+        }
+        
+        .player-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #c0caf5;
+        }
+        
+        .player-rating {
+            font-size: 24px;
+            color: #f1c40f;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        
+        .win-chance {
+            font-size: 20px;
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 10px;
+            color: #9ece6a;
+            font-weight: bold;
+        }
+        
+        .vs {
+            font-size: 28px;
+            font-weight: bold;
+            color: #e74c3c;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 10%;
+        }
+        
+        .progress-container {
+            width: 100%;
+            height: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+            width: 50%;
+        }
+        
+        input {
+            padding: 12px;
+            border: 2px solid #36364e;
+            border-radius: 8px;
+            background-color: #1f1f30;
+            color: #c0caf5;
+            width: 100%;
+            max-width: 250px;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            background: #7aa2f7;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+        
+        button:hover {
+            background: #5a6a9c;
+        }
+        
+        .status {
+            margin-top: 20px;
+            color: #a9b1d6;
+            font-size: 14px;
+        }
+        
+        .game-info {
+            margin: 10px 0;
+            color: #bb9af7;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Шансы на победу</h1>
+        
+        <input type="text" id="username-input" placeholder="Lichess username" value="Mornival">
+        <button id="check-button">Обновить данные</button>
+        
+        <div class="game-info" id="game-info">Ожидание данных...</div>
+        
+        <div class="players-container">
+            <div class="player">
+                <div class="player-name" id="player1-name">Вы</div>
+                <div class="player-rating" id="player1-rating">-</div>
+                <div class="win-chance" id="player1-chance">50%</div>
+            </div>
+            
+            <div class="vs">VS</div>
+            
+            <div class="player">
+                <div class="player-name" id="player2-name">Соперник</div>
+                <div class="player-rating" id="player2-rating">-</div>
+                <div class="win-chance" id="player2-chance">50%</div>
+            </div>
+        </div>
+        
+        <div class="progress-container">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        
+        <div class="status" id="status-text">Введите ваш Lichess никнейм</div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const usernameInput = document.getElementById('username-input');
+            const checkButton = document.getElementById('check-button');
+            const player1Name = document.getElementById('player1-name');
+            const player1Rating = document.getElementById('player1-rating');
+            const player1Chance = document.getElementById('player1-chance');
+            const player2Name = document.getElementById('player2-name');
+            const player2Rating = document.getElementById('player2-rating');
+            const player2Chance = document.getElementById('player2-chance');
+            const progressFill = document.getElementById('progress-fill');
+            const gameInfo = document.getElementById('game-info');
+            const statusText = document.getElementById('status-text');
+            
+    const apiToken = "YOUR_LICHESS_TOKEN_HERE";
+            
+            // Расчет шансов по формуле Эло
+            function calculateWinChances(rating1, rating2) {
+                const expectedScore = 1 / (1 + Math.pow(10, (rating2 - rating1) / 400));
+                const player1Chance = Math.round(expectedScore * 100);
+                const player2Chance = 100 - player1Chance;
+                
+                return { player1Chance, player2Chance };
+            }
+            
+            // Обновление отображения шансов
+            function updateChancesDisplay(player1ChanceValue, player2ChanceValue) {
+                player1Chance.textContent = `${player1ChanceValue}%`;
+                player2Chance.textContent = `${player2ChanceValue}%`;
+                progressFill.style.width = `${player1ChanceValue}%`;
+                
+                // Изменяем цвет в зависимости от шансов
+                if (player1ChanceValue > 60) {
+                    progressFill.style.background = 'linear-gradient(90deg, #2ecc71, #27ae60)';
+                } else if (player1ChanceValue > 40) {
+                    progressFill.style.background = 'linear-gradient(90deg, #3498db, #2980b9)';
+                } else {
+                    progressFill.style.background = 'linear-gradient(90deg, #e74c3c, #c0392b)';
+                }
+            }
+            
+            // Функция для проверки текущей игры
+            async function checkCurrentGame() {
+                const username = usernameInput.value.trim();
+                
+                if (!username) {
+                    statusText.textContent = "Введите имя пользователя Lichess";
+                    return;
+                }
+                
+                statusText.textContent = "Получаем данные...";
+                
+                try {
+                    // Получаем информацию о пользователе
+                    const userResponse = await fetch(`https://lichess.org/api/user/${username}`);
+                    
+                    if (!userResponse.ok) {
+                        statusText.textContent = "Пользователь не найден";
+                        return;
+                    }
+                    
+                    const userData = await userResponse.json();
+                    player1Name.textContent = username;
+                    
+                    // Получаем рейтинг пользователя (блиц по умолчанию)
+                    let userRating = 1500;
+                    if (userData.perfs && userData.perfs.bullet) {
+                        userRating = userData.perfs.bullet.rating;
+                    }
+                    player1Rating.textContent = userRating;
+                    
+                    // Проверяем, играет ли пользователь сейчас
+                    if (userData.playing) {
+                        // Получаем информацию о текущей игре
+                        const gameResponse = await fetch(`https://lichess.org/api/account/playing`, {
+                            headers: {
+                                'Authorization': `Bearer ${apiToken}`
+                            }
+                        });
+                        
+                        if (gameResponse.ok) {
+                            const gamesData = await gameResponse.json();
+                            
+                            if (gamesData.nowPlaying && gamesData.nowPlaying.length > 0) {
+                                const currentGame = gamesData.nowPlaying[0];
+                                
+                                // Определяем соперника и его рейтинг
+                                let opponentName = "Аноним";
+                                let opponentRating = 1500;
+                                
+                                if (currentGame.opponent) {
+                                    opponentName = currentGame.opponent.id || "Аноним";
+                                    opponentRating = currentGame.opponent.rating || 1500;
+                                }
+                                
+                                player2Name.textContent = opponentName;
+                                player2Rating.textContent = opponentRating;
+                                
+                                // Рассчитываем шансы
+                                const chances = calculateWinChances(userRating, opponentRating);
+                                updateChancesDisplay(chances.player1Chance, chances.player2Chance);
+                                
+                                // Информация о игре
+                                gameInfo.textContent = `${currentGame.speed || "Неизвестно"} • ${currentGame.variant || "Стандартные"}`;
+                                statusText.textContent = `Игра против: ${opponentName}`;
+                                
+                            } else {
+                                resetDisplay();
+                                statusText.textContent = "Нет активных игр";
+                            }
+                        } else {
+                            resetDisplay();
+                            statusText.textContent = "Ошибка доступа к API игры";
+                        }
+                    } else {
+                        resetDisplay();
+                        statusText.textContent = "Сейчас нет активной игры";
+                    }
+                    
+                } catch (error) {
+                    console.error('Ошибка:', error);
+                    resetDisplay();
+                    statusText.textContent = "Ошибка при получении данных";
+                }
+            }
+            
+            // Сброс отображения
+            function resetDisplay() {
+                player2Name.textContent = "Соперник";
+                player2Rating.textContent = "-";
+                updateChancesDisplay(50, 50);
+                gameInfo.textContent = "Ожидание игры...";
+            }
+            
+            // Обработчик кнопки
+            checkButton.addEventListener('click', checkCurrentGame);
+            
+            // Автопроверка каждые 5 секунд
+            setInterval(checkCurrentGame, 5000);
+            
+            // Первоначальная проверка
+            checkCurrentGame();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Шахматные паззлы - Ожидание стрима</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            font-family: 'Arial', sans-serif;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        
+        .puzzle-container {
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .header {
+            margin-bottom: 30px;
+        }
+        
+        .title {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.8;
+        }
+        
+        .chess-board {
+            width: 400px;
+            height: 400px;
+            margin: 0 auto 30px;
+            border: 4px solid #333;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+            background: #f0d9b5;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+        }
+        
+        .square {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 35px;
+            font-weight: bold;
+        }
+        
+        .white {
+            background: #f0d9b5;
+        }
+        
+        .black {
+            background: #b58863;
+        }
+        
+        .timer {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #ff6b6b;
+            text-shadow: 0 0 10px rgba(255, 107, 107, 0.5);
+        }
+        
+        .puzzle-info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            backdrop-filter: blur(10px);
+        }
+        
+        .puzzle-meta {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 15px;
+        }
+        
+        .meta-item {
+            text-align: center;
+        }
+        
+        .meta-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #4ecdc4;
+        }
+        
+        .meta-label {
+            font-size: 0.9em;
+            opacity: 0.7;
+        }
+        
+        .solution {
+            background: rgba(0, 255, 0, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 4px solid #00ff00;
+        }
+        
+        .solution h3 {
+            color: #00ff00;
+            margin-bottom: 10px;
+        }
+        
+        .moves {
+            font-family: 'Courier New', monospace;
+            font-size: 1.2em;
+            line-height: 1.6;
+        }
+        
+        .move {
+            display: inline-block;
+            margin: 5px;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .next-button {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            color: white;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s;
+        }
+        
+        .next-button:hover {
+            transform: scale(1.05);
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #ff9e3d);
+            transition: width 1s linear;
+        }
+        
+        .rating-change {
+            font-size: 1.1em;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        
+        .positive {
+            color: #00ff00;
+        }
+        
+        .negative {
+            color: #ff6b6b;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .loading {
+            font-size: 1.2em;
+            color: #ccc;
+            margin: 20px 0;
+        }
+        
+        .error {
+            color: #ff6b6b;
+            margin: 20px 0;
+            background: rgba(255, 107, 107, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #ff6b6b;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .chess-board {
+                width: 350px;
+                height: 350px;
+            }
+            .square {
+                font-size: 30px;
+            }
+            .title {
+                font-size: 2em;
+            }
+            .timer {
+                font-size: 2.5em;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .chess-board {
+                width: 300px;
+                height: 300px;
+            }
+            .square {
+                font-size: 25px;
+            }
+            .puzzle-meta {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="puzzle-container">
+        <div class="header">
+            <h1 class="title">♟️ Шахматные паззлы</h1>
+            <p class="subtitle">Пока ждем начала стрима...</p>
+        </div>
+        
+        <div id="chessboard" class="chess-board"></div>
+        
+        <div class="timer" id="timer">02:00</div>
+        <div class="progress-bar">
+            <div class="progress" id="progress"></div>
+        </div>
+        
+        <div class="puzzle-info">
+            <div class="puzzle-meta">
+                <div class="meta-item">
+                    <div class="meta-value" id="puzzle-rating">-</div>
+                    <div class="meta-label">Сложность</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-value" id="puzzle-theme">-</div>
+                    <div class="meta-label">Тема</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-value" id="puzzle-moves">-</div>
+                    <div class="meta-label">Ходов</div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="loading" class="loading">Загрузка паззла...</div>
+        <div id="error" class="error hidden">Ошибка загрузки. Используем локальные паззлы...</div>
+        
+        <div id="solution" class="solution hidden">
+            <h3>✅ Решение паззла</h3>
+            <div class="moves" id="solution-moves"></div>
+            <div class="rating-change" id="rating-change"></div>
+        </div>
+        
+        <button id="next-button" class="next-button hidden" onclick="loadNextPuzzle()">Следующий паззл →</button>
+    </div>
+
+    <script>
+        let currentPuzzle = null;
+        let timerInterval = null;
+        let timeLeft = 120;
+        const boardElement = document.getElementById('chessboard');
+
+        // Шахматные фигуры в Unicode
+        const pieces = {
+            'K': '♔', 'Q': '♕', 'R': '♖', 'B': '♗', 'N': '♘', 'P': '♙',
+            'k': '♚', 'q': '♛', 'r': '♜', 'b': '♝', 'n': '♞', 'p': '♟'
+        };
+
+        // Локальная база паззлов
+        const localPuzzles = [
+            {
+                fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1',
+                rating: 1500,
+                theme: 'Дебютная тактика',
+                moves: ['Bb5', 'Nf6', 'O-O', 'Nxe4'],
+                description: 'Испанская партия - атака на коня'
+            },
+            {
+                fen: 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 1',
+                rating: 1600,
+                theme: 'Атака на короля',
+                moves: ['Qh4+', 'g3', 'Qxe4+'],
+                description: 'Гамбит короля - быстрая атака'
+            },
+            {
+                fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1',
+                rating: 1700,
+                theme: 'Связка',
+                moves: ['Ng5', 'd5', 'exd5', 'Na5'],
+                description: 'Итальянская партия - атака на f7'
+            },
+            {
+                fen: 'rnbqkbnr/ppp2ppp/8/3pp3/3P4/8/PPP2PPP/RNBQKBNR w KQkq - 0 1',
+                rating: 1400,
+                theme: 'Центр',
+                moves: ['dxe5', 'dxe4', 'Qxd8+', 'Kxd8'],
+                description: 'Открытая игра в центре'
+            },
+            {
+                fen: 'r1bqkb1r/pp3ppp/2n1pn2/2pp4/3P4/2P1PN2/PP3PPP/RNBQKB1R w KQkq - 0 1',
+                rating: 1800,
+                theme: 'Пешечная структура',
+                moves: ['dxc5', 'Bxc5', 'Nd4', 'O-O'],
+                description: 'Захват центра'
+            }
+        ];
+
+        // Создание шахматной доски из FEN
+        function createBoardFromFen(fen) {
+            boardElement.innerHTML = '';
+            const parts = fen.split(' ');
+            const position = parts[0];
+            const rows = position.split('/');
+            
+            // Создаем доску 8x8
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const square = document.createElement('div');
+                    square.className = `square ${(row + col) % 2 === 0 ? 'white' : 'black'}`;
+                    square.id = `square-${7-row}-${col}`;
+                    boardElement.appendChild(square);
+                }
+            }
+            
+            // Расставляем фигуры
+            let row = 0;
+            let col = 0;
+            
+            for (const char of position) {
+                if (char === '/') {
+                    row++;
+                    col = 0;
+                } else if (isNaN(char)) {
+                    const square = document.getElementById(`square-${row}-${col}`);
+                    if (square) {
+                        square.textContent = pieces[char] || '';
+                    }
+                    col++;
+                } else {
+                    col += parseInt(char);
+                }
+            }
+        }
+
+        // Попытка загрузки паззла из Lichess API
+        async function tryLoadLichessPuzzle() {
+            try {
+                // Пробуем разные CORS proxy
+                const proxies = [
+                    'https://corsproxy.io/?',
+                    'https://api.allorigins.win/raw?url=',
+                    'https://cors-anywhere.herokuapp.com/'
+                ];
+                
+                for (const proxy of proxies) {
+                    try {
+                        const url = proxy + encodeURIComponent('https://lichess.org/api/puzzle/daily');
+                        const response = await fetch(url, {
+                            headers: {
+                                'Accept': 'application/json'
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            const puzzle = await response.json();
+                            return {
+                                fen: puzzle.game.fen,
+                                rating: puzzle.puzzle.rating,
+                                theme: puzzle.puzzle.theme,
+                                moves: puzzle.puzzle.solution,
+                                description: 'Lichess Daily Puzzle'
+                            };
+                        }
+                    } catch (e) {
+                        console.log('Proxy failed:', proxy);
+                        continue;
+                    }
+                }
+                
+                throw new Error('All proxies failed');
+                
+            } catch (error) {
+                console.log('Lichess API unavailable, using local puzzles');
+                return null;
+            }
+        }
+
+        // Загрузка паззла
+        async function loadPuzzle() {
+            showLoading(true);
+            hideError();
+            
+            try {
+                // Сначала пробуем получить паззл из Lichess
+                const lichessPuzzle = await tryLoadLichessPuzzle();
+                
+                if (lichessPuzzle) {
+                    currentPuzzle = lichessPuzzle;
+                } else {
+                    // Если не получилось, берем локальный паззл
+                    const randomIndex = Math.floor(Math.random() * localPuzzles.length);
+                    currentPuzzle = localPuzzles[randomIndex];
+                }
+                
+                // Создаем доску
+                createBoardFromFen(currentPuzzle.fen);
+                
+                // Обновляем информацию
+                document.getElementById('puzzle-rating').textContent = currentPuzzle.rating;
+                document.getElementById('puzzle-theme').textContent = currentPuzzle.theme;
+                document.getElementById('puzzle-moves').textContent = Math.ceil(currentPuzzle.moves.length / 2);
+                
+                // Запускаем таймер
+                startTimer();
+                showLoading(false);
+                
+            } catch (error) {
+                console.error('Error loading puzzle:', error);
+                showError();
+                // Используем fallback
+                loadFallbackPuzzle();
+            }
+        }
+
+        // Fallback паззл
+        function loadFallbackPuzzle() {
+            const randomIndex = Math.floor(Math.random() * localPuzzles.length);
+            currentPuzzle = localPuzzles[randomIndex];
+            
+            createBoardFromFen(currentPuzzle.fen);
+            document.getElementById('puzzle-rating').textContent = currentPuzzle.rating;
+            document.getElementById('puzzle-theme').textContent = currentPuzzle.theme;
+            document.getElementById('puzzle-moves').textContent = Math.ceil(currentPuzzle.moves.length / 2);
+            
+            startTimer();
+            showLoading(false);
+        }
+
+        // Показать/скрыть загрузку
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+
+        // Показать ошибку
+        function showError() {
+            document.getElementById('error').classList.remove('hidden');
+        }
+
+        // Скрыть ошибку
+        function hideError() {
+            document.getElementById('error').classList.add('hidden');
+        }
+
+        // Запуск таймера
+        function startTimer() {
+            timeLeft = 120;
+            updateTimer();
+            
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimer();
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    showSolution();
+                }
+            }, 1000);
+        }
+
+        // Обновление таймера
+        function updateTimer() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timer').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            const progressPercent = (120 - timeLeft) / 120 * 100;
+            document.getElementById('progress').style.width = `${progressPercent}%`;
+        }
+
+        // Показать решение
+        function showSolution() {
+            if (!currentPuzzle) return;
+            
+            document.getElementById('solution').classList.remove('hidden');
+            document.getElementById('next-button').classList.remove('hidden');
+            
+            // Форматируем ходы
+            let movesHtml = '';
+            const moves = currentPuzzle.moves || [];
+            
+            for (let i = 0; i < moves.length; i += 2) {
+                const moveNumber = Math.floor(i / 2) + 1;
+                const whiteMove = moves[i];
+                const blackMove = moves[i + 1];
+                
+                if (whiteMove) {
+                    movesHtml += `<span class="move">${moveNumber}. ${whiteMove}`;
+                    if (blackMove) {
+                        movesHtml += ` ${blackMove}`;
+                    }
+                    movesHtml += '</span> ';
+                }
+            }
+            
+            document.getElementById('solution-moves').innerHTML = movesHtml;
+            
+            // Случайное изменение рейтинга
+            const ratingChange = Math.floor(Math.random() * 21) - 10;
+            const ratingElement = document.getElementById('rating-change');
+            ratingElement.textContent = `Изменение рейтинга: ${ratingChange > 0 ? '+' + ratingChange : ratingChange}`;
+            ratingElement.className = `rating-change ${ratingChange >= 0 ? 'positive' : 'negative'}`;
+        }
+
+        // Следующий паззл
+        function loadNextPuzzle() {
+            document.getElementById('solution').classList.add('hidden');
+            document.getElementById('next-button').classList.add('hidden');
+            loadPuzzle();
+        }
+
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPuzzle();
+            
+            // Автопереход через 15 секунд после решения
+            setInterval(() => {
+                if (timeLeft <= -15) {
+                    loadNextPuzzle();
+                }
+            }, 1000);
+        });
+
+        // Горячие клавиши
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ') {
+                clearInterval(timerInterval);
+                showSolution();
+            } else if (e.key === 'n') {
+                loadNextPuzzle();
+            } else if (e.key === 'r') {
+                loadPuzzle();
+            }
+        });
+    </script>
+</body>
+</html>

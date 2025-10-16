@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>История турниров Lichess</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: rgba(30, 30, 46, 0.95);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 500px;
+            border: 1px solid #36364e;
+        }
+        
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 24px;
+            color: #7aa2f7;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .description {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #a9b1d6;
+            line-height: 1.5;
+        }
+        
+        .controls {
+            display: flex;
+            margin-bottom: 25px;
+            gap: 12px;
+        }
+        
+        input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #36364e;
+            border-radius: 8px;
+            background-color: #1f1f30;
+            color: #c0caf5;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #7aa2f7;
+            box-shadow: 0 0 0 3px rgba(122, 162, 247, 0.3);
+        }
+        
+        button {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #7aa2f7 0%, #6272a4 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:hover {
+            background: linear-gradient(135deg, #7aa2f7 0%, #5a6a9c 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.25);
+        }
+        
+        button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .tournament-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border-radius: 8px;
+            background-color: #1f1f30;
+            border: 2px solid #36364e;
+            padding: 15px;
+        }
+        
+        .tournament-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 10px;
+            border-bottom: 1px solid #36364e;
+            transition: background-color 0.2s;
+        }
+        
+        .tournament-item:hover {
+            background-color: rgba(122, 162, 247, 0.1);
+            border-radius: 6px;
+        }
+        
+        .tournament-item:last-child {
+            border-bottom: none;
+        }
+        
+        .tournament-name {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #c0caf5;
+            font-weight: 500;
+        }
+        
+        .tournament-details {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .tournament-position {
+            color: #bb9af7;
+            font-weight: bold;
+            min-width: 40px;
+            text-align: right;
+        }
+        
+        .tournament-score {
+            color: #9ece6a;
+            min-width: 60px;
+            text-align: right;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #7aa2f7;
+            font-size: 18px;
+        }
+        
+        .error {
+            color: #f7768e;
+            text-align: center;
+            padding: 20px;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #a9b1d6;
+            font-size: 16px;
+        }
+        
+        .status {
+            text-align: center;
+            margin-top: 15px;
+            color: #a9b1d6;
+            font-size: 14px;
+        }
+        
+        /* Стилизация скроллбара */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #1f1f30;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #36364e;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #7aa2f7;
+        }
+        
+        @media (max-width: 600px) {
+            .controls {
+                flex-direction: column;
+            }
+            
+            .container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>История турниров Lichess</h2>
+        
+        <p class="description">Введите имя игрока на Lichess.org, чтобы посмотреть его историю турниров, занятые места и набранные очки.</p>
+        
+        <div class="controls">
+            <input type="text" id="username" placeholder="Введите имя игрока" value="DrNykterstein">
+            <button id="loadButton">Загрузить</button>
+        </div>
+        
+        <div id="tournamentList" class="tournament-list">
+            <div class="empty">Введите имя игрока и нажмите "Загрузить"</div>
+        </div>
+        
+        <p class="status" id="statusText">Готов к загрузке данных</p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const usernameInput = document.getElementById('username');
+            const loadButton = document.getElementById('loadButton');
+            const tournamentList = document.getElementById('tournamentList');
+            const statusText = document.getElementById('statusText');
+            
+            loadButton.addEventListener('click', loadTournaments);
+            
+            // Функция для загрузки данных о турнирах
+            async function loadTournaments() {
+                const username = usernameInput.value.trim();
+                
+                if (!username) {
+                    showError('Введите имя игрока');
+                    return;
+                }
+                
+                showLoading();
+                statusText.textContent = 'Загрузка данных...';
+                
+                try {
+                    // Получаем данные об игроке
+                    const userResponse = await fetch(`https://lichess.org/api/user/${username}`);
+                    
+                    if (!userResponse.ok) {
+                        if (userResponse.status === 404) {
+                            throw new Error('Игрок не найден. Проверьте правильность имени.');
+                        } else {
+                            throw new Error(`Ошибка сервера: ${userResponse.status}`);
+                        }
+                    }
+                    
+                    // Получаем данные о турнирах через эндпоинт активности
+                    const tournamentsResponse = await fetch(`https://lichess.org/api/user/${username}/activity`);
+                    
+                    if (!tournamentsResponse.ok) {
+                        if (tournamentsResponse.status === 404) {
+                            throw new Error('Данные о турнирах не найдены');
+                        } else {
+                            throw new Error('Ошибка при загрузке данных о турнирах');
+                        }
+                    }
+                    
+                    const activityData = await tournamentsResponse.json();
+                    
+                    // Проверяем наличие данных о турнирах
+                    if (!activityData || !activityData.tournaments || activityData.tournaments.length === 0) {
+                        // Альтернативный метод получения данных о турнирах
+                        await loadTournamentsAlternative(username);
+                    } else {
+                        displayTournaments(activityData.tournaments);
+                        statusText.textContent = `Загружено ${activityData.tournaments.length} турниров`;
+                    }
+                } catch (error) {
+                    showError(error.message);
+                    statusText.textContent = 'Ошибка при загрузке данных';
+                    console.error('Ошибка:', error);
+                }
+            }
+            
+            // Альтернативный метод получения данных о турнирах
+            async function loadTournamentsAlternative(username) {
+                try {
+                    statusText.textContent = 'Попытка альтернативного метода загрузки...';
+                    
+                    // Используем эндпоинт для получения последних игр
+                    const gamesResponse = await fetch(`https://lichess.org/api/games/user/${username}?max=50&perfType=arena`);
+                    
+                    if (!gamesResponse.ok) {
+                        throw new Error('Не удалось получить данные о турнирах');
+                    }
+                    
+                    const gamesText = await gamesResponse.text();
+                    const games = gamesText.split('\n').filter(line => line.trim() !== '');
+                    
+                    const tournamentMap = new Map();
+                    
+                    for (const game of games) {
+                        if (!game) continue;
+                        
+                        try {
+                            const gameData = JSON.parse(game);
+                            
+                            if (gameData.tournament) {
+                                const tournamentId = gameData.tournament.id;
+                                
+                                if (!tournamentMap.has(tournamentId)) {
+                                    tournamentMap.set(tournamentId, {
+                                        tournament: {
+                                            id: tournamentId,
+                                            name: gameData.tournament.name || 'Неизвестный турнир'
+                                        },
+                                        score: 0,
+                                        rank: 0,
+                                        startsAt: gameData.createdAt || Date.now()
+                                    });
+                                }
+                                
+                                // Обновляем счет (очки)
+                                if (gameData.players && gameData.players.white && gameData.players.white.userId === username) {
+                                    if (gameData.players.white.ratingDiff) {
+                                        tournamentMap.get(tournamentId).score += (gameData.players.white.ratingDiff > 0 ? 1 : 0);
+                                    }
+                                }
+                                
+                                if (gameData.players && gameData.players.black && gameData.players.black.userId === username) {
+                                    if (gameData.players.black.ratingDiff) {
+                                        tournamentMap.get(tournamentId).score += (gameData.players.black.ratingDiff > 0 ? 1 : 0);
+                                    }
+                                }
+                            }
+                        } catch (e) {
+                            console.error('Ошибка парсинга игры:', e);
+                        }
+                    }
+                    
+                    const tournaments = Array.from(tournamentMap.values());
+                    
+                    if (tournaments.length === 0) {
+                        showEmpty('Нет данных о турнирах для этого игрока');
+                        statusText.textContent = 'Загрузка завершена, турниров не найдено';
+                    } else {
+                        displayTournaments(tournaments);
+                        statusText.textContent = `Загружено ${tournaments.length} турниров (альтернативный метод)`;
+                    }
+                } catch (error) {
+                    showEmpty('Нет данных о турнирах для этого игрока');
+                    statusText.textContent = 'Не удалось загрузить данные о турнирах';
+                    console.error('Ошибка альтернативного метода:', error);
+                }
+            }
+            
+            // Функция для отображения списка турниров
+            function displayTournaments(tournaments) {
+                tournamentList.innerHTML = '';
+                
+                // Сортируем турниры по дате (новые сверху)
+                tournaments.sort((a, b) => new Date(b.startsAt || 0) - new Date(a.startsAt || 0));
+                
+                // Ограничиваем количество отображаемых турниров
+                const displayTournaments = tournaments.slice(0, 20);
+                
+                displayTournaments.forEach(tournament => {
+                    const item = document.createElement('div');
+                    item.className = 'tournament-item';
+                    
+                    const nameSpan = document.createElement('span');
+                    nameSpan.className = 'tournament-name';
+                    nameSpan.textContent = tournament.tournament.name;
+                    
+                    const detailsSpan = document.createElement('span');
+                    detailsSpan.className = 'tournament-details';
+                    
+                    const positionSpan = document.createElement('span');
+                    positionSpan.className = 'tournament-position';
+                    positionSpan.textContent = tournament.rank ? `#${tournament.rank}` : 'N/A';
+                    
+                    const scoreSpan = document.createElement('span');
+                    scoreSpan.className = 'tournament-score';
+                    scoreSpan.textContent = `${Math.round(tournament.score || 0)} очков`;
+                    
+                    detailsSpan.appendChild(positionSpan);
+                    detailsSpan.appendChild(scoreSpan);
+                    
+                    item.appendChild(nameSpan);
+                    item.appendChild(detailsSpan);
+                    
+                    tournamentList.appendChild(item);
+                });
+            }
+            
+            // Функция для отображения состояния загрузки
+            function showLoading() {
+                tournamentList.innerHTML = '<div class="loading">Загрузка данных о турнирах...</div>';
+            }
+            
+            // Функция для отображения ошибки
+            function showError(message) {
+                tournamentList.innerHTML = `<div class="error">${message}</div>`;
+            }
+            
+            // Функция для отображения пустого состояния
+            function showEmpty(message) {
+                tournamentList.innerHTML = `<div class="empty">${message}</div>`;
+            }
+        });
+    </script>
+</body>
+</html>
